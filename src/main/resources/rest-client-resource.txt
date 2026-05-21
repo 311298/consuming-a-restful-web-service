@@ -1,0 +1,49 @@
+1. Inject RestClient or Builder
+
+@Service
+public class ApiService {
+
+    private final RestClient restClient;
+
+    public ApiService(RestClient.Builder builder) {
+        this.restClient = builder
+                .baseUrl("https://api.example.com")
+                .build();
+    }
+}
+
+2. Make synchronous calls with .retrieve()
+
+get()
+public User getUser(Long id) {
+    return restClient.get()
+            .uri("/users/{id}", id)           // blocks here
+            .retrieve()                       // blocks here
+            .body(User.class);                // returns User, thread was blocked the whole time
+}
+
+post()
+public User createUser(User newUser) {
+    return restClient.post()
+            .uri("/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(newUser)                    // sends request, blocks
+            .retrieve()                       // waits for response
+            .body(User.class);
+}
+
+put()/delete()
+public void updateUser(Long id, User user) {
+    restClient.put()
+            .uri("/users/{id}", id)
+            .body(user)
+            .retrieve()
+            .toBodilessEntity(); // use this when you don't need response body
+}
+
+public void deleteUser(Long id) {
+    restClient.delete()
+            .uri("/users/{id}", id)
+            .retrieve()
+            .toBodilessEntity();
+}
